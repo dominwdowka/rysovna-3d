@@ -1,0 +1,1 @@
+{"name":"rysovna-3d","type":"module","version":"1.0.0","private":true,"scripts":{"build":"node build.mjs","test":"node test.mjs","start":"node local.mjs"}}

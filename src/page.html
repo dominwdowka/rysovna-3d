@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rýsovna 3D · Z náčrtu do prostoru</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 38 40" width="36" height="38" aria-hidden="true"><path fill="#3561ee" d="M19 1 36 10 19 20 2 10Z"/><path fill="#233fc2" d="M2 14 17 23 17 39 2 30Z"/><path fill="#6589ff" d="m21 23 15-9v7L21 30Zm0 10 15-9v6l-15 9Z"/></svg><b>Rýsovna <em>3D</em></b></div>
+ <span class="sep"></span><span id="part-name">Díl 6 · Vidlice</span>
+ <div class="right"><button class="plain" id="help"><i data-i="help"></i><span>Jak na to</span></button>
+ <button class="primary" id="export"><i data-i="download"></i>Exportovat</button></div>
+</header>
+<main>
+ <aside>
+  <div class="section">
+   <h2>Předloha</h2>
+   <button id="drop" type="button"><i data-i="upload"></i><strong>Vlož obrázek výkresu</strong>
+    <span>Přetáhni soubor nebo stiskni <kbd>Ctrl</kbd> + <kbd>V</kbd></span>
+    <span class="choose">Vybrat soubor</span>
+   </button>
+   <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/bmp,.json" hidden>
+   <button id="new" class="outline full"><i data-i="pen"></i>Nakreslit obrys</button>
+   <button class="plain full" id="edit" hidden><i data-i="edit"></i>Upravit předlohu</button>
+  </div>
+  <div class="section">
+   <h2>Školní díly</h2><div id="parts"></div>
+  </div>
+  <div class="section">
+   <div class="row"><h2>Rozměry</h2><span class="unit">mm</span><button class="small plain" id="restore" title="Původní rozměry" aria-label="Původní rozměry"><i data-i="reset"></i></button></div>
+   <div class="measurements">
+    <label><span class="x">X</span>Délka<input id="dx" type="number" step="any" min="0.01" max="10000"></label>
+    <label><span class="y">Y</span>Šířka<input id="dy" type="number" step="any" min="0.01" max="10000"></label>
+    <label><span class="z">Z</span>Výška<input id="dz" type="number" step="any" min="0.01" max="10000"></label>
+   </div>
+   <label class="check"><input type="checkbox" id="lock">Zachovat poměr stran</label>
+   <p class="note" id="notice" hidden></p>
+  </div>
+  <div id="local" class="muted"><i data-i="shield"></i><span>Výpočty probíhají v prohlížeči</span></div>
+ </aside>
+ <section class="workspace" aria-label="Prohlížeč modelu">
+  <div class="switcher" role="group" aria-label="Volba pohledu">
+    <button data-view="iso" class="active"><i data-i="cube"></i>3D model</button>
+    <button data-view="front">Nárys</button><button data-view="top">Půdorys</button>
+    <button id="side" popovertarget="sideMenu"><span>Bokorys</span><i data-i="chev"></i></button>
+    <button data-view="sheet"><i data-i="panes"></i>Tři průměty</button>
+    <div id="sideMenu" popover><button data-view="left">Bokorys zleva</button><button data-view="right">Bokorys zprava</button><button data-view="back">Zezadu</button><button data-view="bottom">Zespodu</button></div>
+  </div>
+  <div id="stage">
+   <canvas id="scene" tabindex="0" role="img" aria-label="Model, otáčení myší nebo klávesami se šipkami"></canvas>
+   <div class="colors" id="paint" aria-label="Barva modelu"><button data-color="0" aria-label="Modrá" style="--c:#436fe9" class="active"></button><button data-color="1" aria-label="Ocelová" style="--c:#8897ad"></button><button data-color="2" aria-label="Tyrkysová" style="--c:#119e93"></button><button data-color="3" aria-label="Měděná" style="--c:#ef883b"></button></div>
+   <div class="settings" hidden><label class="check"><input type="checkbox" id="hide" checked>Skryté hrany</label><label class="check"><input id="dims" type="checkbox" checked>Kóty v mm</label></div>
+   <canvas id="axes" width="168" height="168" aria-hidden="true"></canvas>
+   <div class="floating">
+    <button id="spin" aria-label="Spustit otáčení" title="Automatické otáčení"><i data-i="play"></i></button>
+    <button id="minus" aria-label="Oddálit" title="Oddálit"><i data-i="minus"></i></button>
+    <button id="plus" aria-label="Přiblížit" title="Přiblížit"><i data-i="plus"></i></button>
+    <button id="fit" aria-label="Výchozí pohled" title="Výchozí pohled"><i data-i="fit"></i></button>
+   </div>
+   <div id="loading" role="status">Načítám model…</div>
+  </div>
+  <footer><span id="hint"><i data-i="mouse"></i>Tažením otáčej · Kolečkem přibližuj</span><span id="size"></span></footer>
+ </section>
+</main>
+<dialog id="importer">
+ <div class="caption"><h2 id="importTitle">Vložený výkres</h2><button class="plain" data-close aria-label="Zavřít"><i data-i="close"></i></button></div>
+ <div id="importGrid">
+  <div class="source"><canvas id="preview"></canvas><div class="tools"><button id="undo" class="outline">Zpět</button><button id="erase" class="outline">Vymazat</button><button class="outline" id="hole">Další obrys</button></div></div>
+  <div class="fields">
+    <label id="methodLabel">Způsob převodu<select id="method"><option value="auto">Automatický obrys</option><option value="area">Vybrat plochu</option><option value="manual">Obkreslit ručně</option><option value="template">Školní díl</option><option value="ai">Prostorový výkres · Codex</option></select></label>
+    <p id="methodHelp"></p>
+    <div id="params">
+     <div id="filters">
+      <label>Citlivost<input type="range" min="30" max="248" value="160" id="threshold"></label>
+      <label>Spojit mezery<input type="range" min="0" max="6" value="1" id="gap"></label>
+      <label>Vyhlazení<input type="range" min=".65" step=".15" max="7.1" value="1.4" id="smooth"></label>
+     </div>
+     <label>Směr předlohy<select id="plane"><option value="top">Půdorys</option><option value="front">Nárys</option></select></label>
+     <div class="pair"><label>Délka (mm)<input type="number" min=".1" max="2000" step="any" id="width" value="60"></label><label>Tloušťka (mm)<input min=".1" max="2000" step="any" type="number" id="depth" value="10"></label></div>
+    </div>
+    <label id="selectedPart" hidden>Číslo předlohy<select id="template"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option></select></label>
+    <div id="agent" hidden><p id="agentInfo"></p><label id="consent"><input type="checkbox" id="allow">Odeslat tento obrázek do Codexu ke zpracování</label></div>
+    <p id="message" role="alert"></p>
+    <button id="create" class="primary full">Vytvořit model</button>
+  </div>
+ </div>
+</dialog>
+<dialog id="exporter" class="short">
+ <div class="caption"><h2>Exportovat</h2><button class="plain" data-close aria-label="Zavřít"><i data-i="close"></i></button></div>
+ <div class="choices"><button data-format="stl"><i data-i="cube"></i><span>3D model · STL<small>Těleso v milimetrech</small></span></button><button data-format="png"><i data-i="image"></i><span>Aktuální pohled · PNG<small>Snímek bez nástrojů na bílém pozadí</small></span></button><button data-format="sheet"><i data-i="panes"></i><span>Tři průměty · PNG<small>Nárys, půdorys a bokorys zleva</small></span></button><button data-format="json"><i data-i="save"></i><span>Projekt · JSON<small>Znovu otevřeš přes Vybrat soubor</small></span></button></div>
+</dialog>
+<dialog id="guide" class="short">
+ <div class="caption"><h2>Jak na to</h2><button class="plain" data-close aria-label="Zavřít"><i data-i="close"></i></button></div>
+ <article>
+ <h3>Jednoduchý náčrt</h3><p>Vlož přes Ctrl + V obrázek jednoho pohledu, ideálně tmavý uzavřený obrys na čistém papíru. Modře uvidíš materiál. Zadej délku a tloušťku. Aplikace vysune obrys do prostoru.</p>
+ <h3>Školní úkol</h3><p>Vyber díl podle čísla. U jiného kótovaného výkresu zvol po vložení možnost „Prostorový výkres · Codex“. Zkontroluj odhady a rozměry podle předlohy.</p>
+ <h3>Vlastní kresba</h3><p>Klikáním vyznač rohy. Poslední bod se spojí s prvním. Dovnitř můžeš přidat další obrys jako otvor. Podržením Shift při kreslení zarovnáš bod vodorovně nebo svisle.</p>
+ <h3>Uložení práce</h3><p>Ulož si projekt jako JSON. STL použij pro 3D programy a PNG jako obrázek. Kóty ukazují celkové rozměry.</p>
+ </article>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<script type="module">/*APP*/</script>
+</body></html>
